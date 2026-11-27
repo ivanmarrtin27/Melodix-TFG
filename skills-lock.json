@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "skills": {
+    "radon-mcp": {
+      "source": "software-mansion-labs/skills",
+      "commit": "c8b363de4d580361a6f477184d43d742ae8b2f46",
+      "sourceType": "github",
+      "skillPath": "skills/radon-mcp/SKILL.md",
+      "computedHash": "5e3f5e0b1c3329c05b3827045625d20d322613c52100f2c28e28e3a505715284"
+    },
+    "react-native-best-practices": {
+      "source": "software-mansion-labs/skills",
+      "commit": "c8b363de4d580361a6f477184d43d742ae8b2f46",
+      "sourceType": "github",
+      "skillPath": "skills/react-native-best-practices/SKILL.md",
+      "computedHash": "bf74cc507b1c8c26b5d50f261384ff6f30889eaa14574c05fbdb5ab400f5c69f"
+    },
+    "vercel-react-native-skills": {
+      "source": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "sourceType": "github",
+      "skillPath": "skills/react-native-skills/SKILL.md",
+      "computedHash": "4c160f1f4e623b989cadb71f42a0813be574d172acf5e32a6411c87f3e28c05a"
+    }
+  }
+}

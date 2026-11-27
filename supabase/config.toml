@@ -1,0 +1,35 @@
+# Melodix — Supabase local/CLI config (link remote with: supabase link --project-ref <ref>)
+# https://supabase.com/docs/guides/local-development
+
+[project]
+id = "melodix"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+# For local/dev UX; disable confirmations in cloud Dashboard while testing MVP
+enable_confirmations = false
+
+# YouTube search proxy — gateway JWT off; function validates anon apikey + optional user JWT.
+# Guests (anon) and logged-in users can search; YOUTUBE_API_KEY stays server-side only.
+[functions.youtube-search]
+verify_jwt = false

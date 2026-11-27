@@ -1,7 +1,7 @@
-# Reset UI Melodix — shell icons
+# Reset UI Melodix — shell + Home
 
 **Fecha:** 2026-11-27  
-**Estado:** **UI-1 shell DONE** — fondo negro + acento rojo + tabs con iconos + stubs de apartado.  
+**Estado:** **UI-2 Home DONE** — Inicio funcional estilo Melodix-Web; urbano default; mini-player; shell tabs negro/rojo `#e11d2e`.  
 **Decisión:** tirar **toda la interfaz RN** y reconstruir desde 0 con el usuario.  
 **Audio:** solo YouTube IFrame oficial (`react-native-youtube-iframe`). **Prohibido** yt-dlp / streams / audio-only oculto.  
 **Plan MVP histórico:** `docs/plan-fases.md` (F0–F8). Rebuilds previos supersedidos.  
@@ -24,17 +24,18 @@
 
 ---
 
-## Estado UI-1 shell (este turno)
+## Estado UI-2 Home (este turno)
 
 | Pieza | Qué hay |
 |-------|---------|
-| `components/navigation/` | `MelodixTabBar` (pill flotante + iconos `expo-symbols`) + `TabStubScreen` |
-| `app/(tabs)/*` | Stubs negros con título (Inicio / Buscar / Biblioteca / Perfil) |
-| `app/(tabs)/_layout.tsx` | Custom `MelodixTabBar`; sin mini-player |
-| `app/player.tsx` | Stub `Player` |
-| `app/(auth)/*` | Logo + fondo negro + botón rojo **Continuar** (guest) |
-| `app/(ad-gate)/*` | Auto `markAdWatched` + botón rojo `OK` |
-| Auth wiring | `AuthProvider` + redirects en root intactos |
+| `app/(tabs)/index.tsx` | Home: saludo, hero urbano, acceso rápido, recientes (cola), novedades urbanas, lo nuevo urbano, top, artistas |
+| `lib/home-catalog.ts` | Catálogo Deezer anclado a seeds urbano ES/LATAM (Quevedo, Bad Bunny, Eladio…) + `urbano español`/`trap español` |
+| `lib/resolve-playback.ts` + `lib/play-catalog.ts` | Resolve título+artista vía EF; sin demos cruzadas; error/toast si falla |
+| `components/home/*` | Header, hero, shortcuts, filas álbum/pista/artista |
+| `components/player/MiniPlayer.tsx` | Chrome mini negro/rojo encima del tab pill |
+| `app/player.tsx` | Player simple + toggle Portada / Vídeo |
+| `app/(tabs)/*` resto | Stubs Buscar / Biblioteca / Perfil |
+| Auth / ad-gate | Logo + Continuar (guest); ad-gate auto-OK |
 
 ---
 
@@ -44,18 +45,20 @@
 |------|---------|--------|
 | **EMPTY** | Wipe total UI; app negra usable (guest → tabs). | **DONE** |
 | **UI-1 shell** | Tabs + iconos + fondo negro/rojo; stubs de apartado; auth coherente. | **DONE** |
-| **UI-2…5** | Home → Search → Library → Profile → Player. | Pendiente (siguiente = Home cuando diga el usuario) |
+| **UI-2 Home** | Inicio funcional + urbano default + mini + player ligero. | **DONE** |
+| **UI-3…5** | Search → Library → Profile → Player rico. | Pendiente |
 
 ---
 
-## Cómo abrir el shell
+## Cómo probar Home
 
-1. `npx expo start` → Expo Go / emulador / web.  
-2. Auth negra → logo Melodix → **Continuar** (guest).  
-3. Ad-gate auto-concede o tocar **OK**.  
-4. Tabs pill: Inicio / Buscar / Biblioteca / Perfil (icono rojo al activo).  
-5. Sin mini-player, sin Home rico. Infra (Supabase, store, IFrame host) sigue viva debajo.
+1. `npx expo start` → Expo Go / emulador.  
+2. Auth → **Continuar** (guest) → ad-gate **OK**.  
+3. Inicio: hero **Novedades urbanas** + lista urbano + top.  
+4. Tap álbum/canción → resolve YouTube (título+artista); si falla, alert (no otra pista).  
+5. Mini-player aparece sobre tabs; tap abre `/player` (toggle portada/vídeo).  
+6. **Me gusta** en guest → CTA login. Guest sí puede reproducir.
 
 ## Siguiente
 
-**Home** cuando el usuario lo diga (UI-2). Sin features en otras tabs hasta entonces.
+**Search** cuando el usuario lo diga (UI-3).

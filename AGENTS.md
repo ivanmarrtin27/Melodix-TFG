@@ -6,7 +6,7 @@ Contrato corto para humanos y agentes. Detalle de arquitectura: `docs/constituti
 
 Tú diriges; la IA ejecuta. Una fase a la vez. Sin vibe coding ni features fuera de plan.
 
-**Estado plan:** F0–F8 **DONE** (infra MVP). **UI:** **UI-1 shell DONE** — negro/rojo + tabs iconos; siguiente = Home cuando diga el usuario (`docs/ui-reset.md`, `docs/melodix-web-analisis.md`). Pendientes humanos: smoke, EAS. Ver `MEMORY.md`.
+**Estado plan:** F0–F8 **DONE** (infra MVP). **UI:** **UI-2 Home DONE** — Inicio funcional + urbano default + mini-player; siguiente = Search cuando diga el usuario (`docs/ui-reset.md`, `docs/melodix-web-analisis.md`). Pendientes humanos: smoke, EAS. Ver `MEMORY.md`.
 
 ## Stack MVP
 

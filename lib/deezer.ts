@@ -218,3 +218,98 @@ export async function fetchChartTracks(
   }
   return out;
 }
+
+export type DeezerAlbumHit = {
+  id: string;
+  title: string;
+  artist: string;
+  coverUrl: string;
+};
+
+function mapAlbumJson(item: DeezerAlbumJson): DeezerAlbumHit | null {
+  const title = item.title?.trim();
+  const artist = item.artist?.name?.trim();
+  const coverUrl = pickAlbumCover(item);
+  if (!title || !artist || !coverUrl || item.id == null) return null;
+  return { id: String(item.id), title, artist, coverUrl };
+}
+
+/** Free-text album search (Home urban novedades). */
+export async function searchDeezerAlbums(
+  query: string,
+  limit = 8,
+  signal?: AbortSignal,
+): Promise<DeezerAlbumHit[]> {
+  const q = query.trim();
+  if (!q) return [];
+
+  const url = `${DEEZER_API}/search/album?q=${encodeURIComponent(q)}&limit=${Math.max(1, Math.min(limit, 25))}`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) return [];
+
+  const json = (await res.json()) as DeezerSearchResponse<DeezerAlbumJson>;
+  const out: DeezerAlbumHit[] = [];
+  for (const item of json.data ?? []) {
+    const mapped = mapAlbumJson(item);
+    if (mapped) out.push(mapped);
+  }
+  return out;
+}
+
+/** Free-text track search (urban / genre lists). */
+export async function searchDeezerTracks(
+  query: string,
+  limit = 12,
+  signal?: AbortSignal,
+): Promise<DeezerChartTrack[]> {
+  const q = query.trim();
+  if (!q) return [];
+
+  const url = `${DEEZER_API}/search?q=${encodeURIComponent(q)}&limit=${Math.max(1, Math.min(limit, 40))}`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) return [];
+
+  const json = (await res.json()) as DeezerSearchResponse<DeezerTrackJson>;
+  const out: DeezerChartTrack[] = [];
+  for (const item of json.data ?? []) {
+    const title = item.title?.trim();
+    const artist = item.artist?.name?.trim();
+    const coverUrl = pickCover(item.album);
+    if (!title || !artist || !coverUrl || item.id == null) continue;
+    out.push({
+      id: String(item.id),
+      title,
+      artist,
+      coverUrl,
+    });
+  }
+  return out;
+}
+
+/** Album track list (metadata only — play via YouTube resolve). */
+export async function fetchDeezerAlbumTracks(
+  albumId: string,
+  signal?: AbortSignal,
+): Promise<DeezerChartTrack[]> {
+  const id = albumId.trim();
+  if (!id) return [];
+
+  const url = `${DEEZER_API}/album/${encodeURIComponent(id)}/tracks?limit=40`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) return [];
+
+  const json = (await res.json()) as DeezerSearchResponse<DeezerTrackJson>;
+  const out: DeezerChartTrack[] = [];
+  for (const item of json.data ?? []) {
+    const title = item.title?.trim();
+    const artist = item.artist?.name?.trim() || 'Artista';
+    if (!title || item.id == null) continue;
+    out.push({
+      id: String(item.id),
+      title,
+      artist,
+      coverUrl: '',
+    });
+  }
+  return out;
+}

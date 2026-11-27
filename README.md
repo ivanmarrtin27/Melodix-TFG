@@ -1,8 +1,41 @@
+<p align="center">
+  <img src="assets/branding/melodix-logo.png" alt="Melodix" width="120" height="120" />
+</p>
+
 # Melodix
 
-App móvil **freemium** de escucha musical (prototipo académico / MVP). Busca en un catálogo amplio, reproduce con controles rápidos (play / pause / next / prev), gestiona playlists y favoritos, y desbloquea el uso tras un anuncio simulado válido **24 horas**.
+**App móvil freemium de escucha musical** (prototipo académico / **TFG**). Busca en un catálogo amplio, reproduce con controles rápidos, gestiona playlists y favoritos, y desbloquea el uso tras un anuncio simulado válido **24 horas**.
 
-La reproducción usa el **IFrame Player oficial de YouTube** (no scraping ni extractores). La búsqueda usa **YouTube Data API v3** solo en servidor (Edge Function). Auth, perfiles, gate y biblioteca viven en **Supabase**.
+La reproducción usa el **IFrame Player oficial de YouTube** (sin scraping ni extractores). La búsqueda usa **YouTube Data API v3** solo en servidor (Edge Function). Auth, perfiles, gate y biblioteca viven en **Supabase**.
+
+> **Estado:** infra MVP **F0–F8 DONE** · UI en reconstrucción (**UI-2 Home DONE**; siguiente = Search)  
+> **Marca:** dark + acento `#e11d2e` · logo en `assets/branding/melodix-logo.png`
+
+---
+
+## Documentación
+
+Repositorio de Melodix con acceso a la documentación y la presentación del anteproyecto (estilo [Melodix-App](https://github.com/ivanmarrtin27/Melodix-App)).
+
+| Recurso | Archivo |
+|---------|---------|
+| **Documentación** | [`docs/anteproyecto/Melodix-Documentacion.pdf`](docs/anteproyecto/Melodix-Documentacion.pdf) |
+| **Anteproyecto** | [`docs/anteproyecto/Melodix-AnteProyecto.pdf`](docs/anteproyecto/Melodix-AnteProyecto.pdf) |
+| **Presentación** | [`docs/anteproyecto/Melodix-Presentacion.pptx`](docs/anteproyecto/Melodix-Presentacion.pptx) |
+| Cambios vs. anteproyecto (MD) | [`docs/anteproyecto-cambios.md`](docs/anteproyecto-cambios.md) |
+
+---
+
+## Qué es (y qué no es)
+
+| Es | No es |
+|----|-------|
+| App Expo / React Native operativa (Auth, gate, player, Home) | Un producto cerrado para producción masiva |
+| Prototipo TFG con docs y presentación en el repo | Un dump descartable |
+| Reproducción vía **YouTube IFrame oficial** | Scraping, innertube, yt-dlp o audio-only oculto |
+| Búsqueda con Data API v3 **solo en servidor** | API key YouTube en el cliente Expo |
+
+---
 
 ## Stack MVP
 
@@ -11,15 +44,18 @@ La reproducción usa el **IFrame Player oficial de YouTube** (no scraping ni ext
 | App | Expo SDK 58, TypeScript, Expo Router, NativeWind 4.2.7 |
 | Backend | Supabase (Auth, Postgres, RLS, Edge Functions) |
 | Búsqueda | YouTube Data API v3 → Edge Function `youtube-search` |
+| Metadata / covers | Deezer (solo portadas y metadatos; no audio full) |
 | Repro | `react-native-youtube-iframe` + `react-native-webview` |
 | Cola | Zustand + lógica pura en `lib/player-queue.ts` |
 | Freemium | Anuncio simulado ~20 s + RPC `mark_ad_watched` |
-| Branding | Dark + acento `#C41E20` · logo en `assets/branding/melodix-logo.png` |
+| Branding | Dark + acento `#e11d2e` · tipografía Outfit |
+
+---
 
 ## Requisitos
 
 - Node.js LTS + npm
-- Cuenta [Supabase](https://supabase.com) (proyecto ya referenciado en docs; o el tuyo)
+- Cuenta [Supabase](https://supabase.com)
 - Expo Go / emulador Android (desarrollo)
 - Opcional: cuenta [Expo](https://expo.dev) para EAS Build
 - Opcional: API key YouTube Data API v3 (búsqueda real)
@@ -42,6 +78,8 @@ EXPO_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY
 ```
 
+`.env`, claves de API y secretos quedan fuera del repo (ver `.gitignore`).
+
 ### Supabase (migraciones + función)
 
 ```bash
@@ -61,72 +99,86 @@ supabase functions deploy youtube-search
 supabase secrets set YOUTUBE_API_KEY=tu_clave
 ```
 
-**Nunca** pongas `YOUTUBE_API_KEY` en `.env` de Expo ni en el repo. Sin este secret, la UI de Buscar muestra error de misconfig; el resto del MVP (demos fijas, auth, gate, biblioteca) sigue usable.
+**Nunca** pongas `YOUTUBE_API_KEY` en `.env` de Expo ni en el repo. Sin este secret, la UI de Buscar muestra error de misconfig; el resto del MVP (Home, auth, gate, demos) sigue usable.
 
 ### Auth en Dashboard
 
 Para desarrollo sin deep links: desactiva **Confirm email** en Authentication → Providers → Email.
 
+---
+
 ## Scripts
 
 ```bash
 npm start                 # Expo (Metro, LAN)
-npm run start:tunnel      # Expo vía tunnel (recomendado en Wi‑Fi de aula / iPhone)
+npm run start:tunnel      # Expo vía tunnel (Wi‑Fi de aula / iPhone)
 npm run android           # Expo → Android
 npm run ios               # Expo → iOS
 npm run web               # Expo → web
 npm run typecheck         # tsc --noEmit
-npm test                  # Jest (lógica pura: gate + cola)
+npm test                  # Jest (lógica pura: gate + cola + resolve)
 ```
 
-En iPhone con Expo Go: actualiza Expo Go (SDK 58), misma red o **tunnel**, y escanea el QR de la sesión activa. Si LAN falla (aislamiento de clientes en Wi‑Fi pública/aula), usa `npm run start:tunnel` (requiere `npx expo login`).
+En iPhone con Expo Go: actualiza Expo Go (SDK 58), misma red o **tunnel**, y escanea el QR. Si LAN falla, usa `npm run start:tunnel` (requiere `npx expo login`).
 
 ## EAS Build (Android preview)
 
-Configuración lista: `eas.json` + `android.package` en `app.json`.
-
 ```bash
-npm install -g eas-cli    # si no lo tienes
-eas login                 # cuenta Expo del usuario
-eas build:configure       # enlaza projectId la primera vez (escribe en app.json)
+npm install -g eas-cli
+eas login
+eas build:configure       # primera vez → projectId en app.json
 eas build -p android --profile preview
 ```
 
-El perfil `preview` genera un **APK** de distribución interna. Si aún no hay cuenta Expo, la config del repo basta; el build cloud espera `eas login`.
+El perfil `preview` genera un **APK** de distribución interna. Detalle: [`docs/qa-checklist.md`](docs/qa-checklist.md).
 
-Detalle y checklist: [`docs/qa-checklist.md`](docs/qa-checklist.md).
+---
 
-## Fases del plan
+## Estructura
 
-| Fase | Contenido | Estado |
-|------|-----------|--------|
-| 0 | Gobernanza y docs | DONE |
-| 1 | Scaffold + design system | DONE |
-| 2 | Auth + schema + RLS | DONE |
-| 3 | Gate anuncio 24 h | DONE |
-| 4 | Player IFrame + cola | DONE |
-| 5 | Búsqueda (Edge Function) | DONE* (falta secret YouTube humano) |
-| 6 | Playlists + favoritos | DONE |
-| 7 | Home / perfil / motion | DONE |
-| 8 | QA, EAS, README, defensa | DONE |
+```
+Melodix-App-v0.1/
+├── app/                 # Expo Router (tabs, auth, ad-gate, player)
+├── components/          # UI (home, player, …)
+├── lib/                 # Lógica pura (cola, gate, resolve, Deezer, Supabase)
+├── stores/              # Zustand (player, library)
+├── contexts/            # Auth
+├── constants/           # Tokens de tema
+├── supabase/            # Migraciones + Edge Function youtube-search
+├── docs/                # Plan, specs, QA, anteproyecto
+│   └── anteproyecto/    # PDF + presentación
+├── assets/branding/     # Logo Melodix
+└── MEMORY.md            # Estado vivo del proyecto
+```
 
-Plan completo: [`docs/plan-fases.md`](docs/plan-fases.md). Estado vivo: [`MEMORY.md`](MEMORY.md).
+---
 
-## Flujo demo
+## Estado del plan y UI
 
-1. Registro / login (email + contraseña).
-2. Anuncio simulado (~20 s) → acceso 24 h.
-3. Inicio: demos fijas → play / next / prev.
-4. Buscar (si hay `YOUTUBE_API_KEY`) → tap → cola.
-5. Biblioteca: Me gusta, playlists CRUD, reproducir / aleatorio.
-6. Perfil: estado del gate + logout.
+| Ámbito | Estado |
+|--------|--------|
+| Fases infra **F0–F8** | **DONE** |
+| **UI-1** shell (tabs negro/rojo) | **DONE** |
+| **UI-2** Home (urbano default + mini-player) | **DONE** |
+| **UI-3…5** Search → Library → Profile → Player rico | Pendiente |
+| Smoke QA / EAS | Pendientes humanos |
 
-Checklist manual: [`docs/qa-checklist.md`](docs/qa-checklist.md).
+Plan: [`docs/plan-fases.md`](docs/plan-fases.md) · Reset UI: [`docs/ui-reset.md`](docs/ui-reset.md) · Estado vivo: [`MEMORY.md`](MEMORY.md).
+
+### Flujo demo actual
+
+1. Auth → **Continuar** (invitado) o registro/login.
+2. Gate de anuncio (stub auto-OK en shell actual).
+3. **Inicio:** novedades urbanas ES/LATAM → tap → resolve YouTube (título+artista).
+4. Mini-player → `/player` (toggle Portada / Vídeo).
+5. Buscar / Biblioteca / Perfil: stubs hasta las capas UI siguientes.
+
+---
 
 ## Limitaciones legales / técnicas (player YouTube)
 
 - Melodix usa el **embed oficial** (IFrame). El player debe ser **visible** (viewport mínimo ~200×200); no es “solo audio invisible”.
-- No hay scraping, innertube, yt-dlp ni wrappers ocultos sobre YouTube Music.
+- **No** hay scraping, innertube, **yt-dlp** ni wrappers ocultos sobre YouTube Music.
 - El embed puede mostrar anuncios o restricciones propias de YouTube.
 - Cuotas de la Data API limitan búsquedas; la key vive solo en secretos de servidor.
 - Cambios de políticas de Google pueden afectar al prototipo.
@@ -136,14 +188,25 @@ Más detalle: [`docs/anteproyecto-cambios.md`](docs/anteproyecto-cambios.md) y [
 ## Qué no entra en el MVP
 
 - AdMob / IAP / monedas
-- Scraping o extracción no oficial
+- Scraping o extracción no oficial (yt-dlp, innertube, …)
 - Publicación en Play Store / App Store
-- Deezer como fuente
+- Audio full de Deezer
 - CI complejo / iOS como target principal
+
+---
 
 ## Docs útiles
 
 - [`AGENTS.md`](AGENTS.md) — contrato corto para humanos y agentes
 - [`docs/constitution.md`](docs/constitution.md) — principios
+- [`docs/plan-fases.md`](docs/plan-fases.md) — fases F0–F8
+- [`docs/ui-reset.md`](docs/ui-reset.md) — reconstrucción UI por capas
 - [`docs/specs/`](docs/specs/) — specs EARS por fase
 - [`docs/qa-checklist.md`](docs/qa-checklist.md) — QA + defensa
+- [`docs/anteproyecto/`](docs/anteproyecto/) — PDF y presentación
+
+---
+
+## Licencia / uso académico
+
+Proyecto personal académico (**TFG**). El código se publica como referencia de prototipo; respeta los términos de las APIs y servicios de terceros (YouTube, Supabase, Deezer) que uses en local.

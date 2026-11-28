@@ -4,84 +4,60 @@ Estado vivo del proyecto. Actualizar al **cerrar cada fase** o al tomar una deci
 
 ## Estado actual
 
-- **Modo activo: UI-2 Home DONE** — Inicio funcional estilo Melodix-Web; urbano como default; mini-player; shell negro/rojo `#e11d2e`. Plan: `docs/ui-reset.md`. Análisis web: `docs/melodix-web-analisis.md`.
-- **Capa UI:** Home **DONE**. Siguiente: **Search** cuando lo diga el usuario.
-- **Fase plan MVP:** **F0–F8 DONE** (infra). Audio = YouTube IFrame. Sin yt-dlp.
-- **Infra conservada:** Supabase Auth/guest, ad-gate RPC, EF `youtube-search`, player store + `YoutubePlayerHost`/`YoutubeEmbed`, library libs/schema, env/migrations, `AuthContext`.
-- **Home:** orden = saludo/accesos/hero → Novedades urbanas → Lo último escuchado → Top urbano → Artistas del momento → Top 50 trap/reggaeton (searches Deezer + seeds, no chart pop); play = resolve título+artista.
-- **Plataforma:** Expo Go Android preferido; un solo Metro.
-- **Verificación (2026-11-27 Home seeds):** `tsc --noEmit` OK; catálogo seed ES/LATAM.
-- **Supabase:** `melodix` (`dcbpqkabfkcodwakgykl`); EF + secret YouTube en servidor.
-- **EAS / smoke QA:** pendientes humanos (tras capas UI útiles).
+- **Decisión (2026-11-28): migrar cliente a Flutter.** Android **primero** (demo / APK / Play); **iOS después**. Docs de migración en `docs/migracion-flutter.md`.
+- **Modo activo: F0 docs migración Flutter DONE** — análisis, anteproyecto-cambios, texto sugerido, README con placeholders Drive (lector). Código **Expo/RN no borrado** (referencia hasta el port).
+- **Próximo (cuando confirme el usuario):** **F1 scaffold Flutter** (app mínima tema Melodix + tabs stub).
+- **Prototipo RN:** F0–F8 infra DONE · UI-2 Home DONE (urbano + mini-player). Queda como referencia de lógica/UX; sin features nuevas salvo bugs críticos.
+- **Infra conservada (compartida con Flutter):** Supabase Auth/guest, ad-gate RPC, EF `youtube-search`, schema library, secret YouTube en servidor.
+- **Supabase:** `melodix` (`dcbpqkabfkcodwakgykl`).
+- **EAS / smoke QA RN:** deprioritizados frente al port Flutter (salvo demo puntual del prototipo).
 
 ## Decisiones (con porqué)
 
 | Decisión | Porqué |
 |----------|--------|
-| **Home seeds urbano ES/LATAM (2026-11-27)** | Usuario rechazó catálogo genérico; Inicio anclado a Quevedo/Bad Bunny/Eladio/… + `urbano español`/`trap español` |
-| **UI-2 Home + urbano default (2026-11-27)** | Usuario pidió Home sencillo/funcional + predeterminado “lo nuevo urbano” (Deezer urban/reggaeton/latin) |
-| **Resolve estricto título+artista** | Prohibido fallback a demos ajenas; si EF no encuentra → alert |
-| **UI-1 shell icons (2026-11-27)** | Usuario confirmó plan; port visual mínimo desde Melodix-Web (tabs+iconos+negro/rojo) sin features |
-| **UI wipe EMPTY (2026-11-27)** | Usuario furioso con UI; orden explícita: borrar toda interfaz, stubs negros, reconstruir desde 0. Infra intacta. Doc: `docs/ui-reset.md` |
-| **UI reset por capas (UI-1…5)** | Shell primero; luego Home → Search → Library → Profile → Player |
-| **Sin fallbacks cruzados en Home** | Taps de álbum/artista no deben caer a demos ajenas; play solo demos explícitas o resolve con query correcto |
-| **Rebuild UI previo (R0–R6)** | Histórico: port parcial Melodix-Web; supersedido |
-| **Conservar toggle cover\|video + IFrame ≥200×200** | UX música-first acordada + ToS YouTube; reimplementar en UI futura |
-| **No portar yt-dlp / streamFallback del web** | Viola ToS; no defendible en memoria académica |
-| **Supabase** (no Firebase) | Auth + SQL + RLS + Edge Functions encajan con playlists/favoritos/timestamps |
-| **Anuncio simulado 24 h** (no AdMob en MVP) | Demuestra freemium; en shell = auto-OK stub |
-| **YouTube Data API + IFrame oficial** | Catálogo amplio defendible académicamente |
-| **No scraping / innertube / yt-dlp** | Viola ToS |
-| **Favoritos en v1** | Biblioteca útil desde el MVP |
+| **Flutter + Android-first (2026-11-28)** | Usuario decide migrar; Android como entrega TFG principal; iOS después; RN/Expo = referencia |
+| **No borrar RN aún** | Port por fases; lógica pura y Home sirven de mapa 1:1 |
+| **Drive lector en README** | Enlaces doc/presentación preferidos en Drive; placeholders hasta URLs reales |
+| **Home catálogo urbano fresco (2026-11-28)** | Seeds amplios + queries 2025/26 + chart género 122 + albums por release_date |
+| **Home seeds urbano ES/LATAM (2026-11-27)** | Usuario rechazó catálogo genérico (supersedido por catálogo fresco) |
+| **UI-2 Home + urbano default (2026-11-27)** | Home funcional + predeterminado urbano (Deezer) |
+| **Resolve estricto título+artista** | Prohibido fallback a demos ajenas |
+| **UI wipe EMPTY + reset por capas** | Histórico RN; no bloquear Flutter |
+| **Conservar toggle cover\|video + IFrame ≥200×200** | UX música-first + ToS YouTube; reimplementar en Flutter |
+| **No portar yt-dlp / streamFallback del web** | Viola ToS |
+| **Supabase** (no Firebase) | Auth + SQL + RLS + Edge Functions |
+| **Anuncio simulado 24 h** (no AdMob en MVP) | Demuestra freemium |
+| **YouTube Data API + IFrame oficial** | Catálogo amplio defendible |
 | **Key YouTube en Edge Function** | Evita filtrar cuota/credenciales en el cliente |
-| **Deezer solo covers/metadata (no audio full)** | Portadas; preview 30s opcional |
-| **UX música-first + IFrame visible ≥200×200** | YT no ofrece audio-only oficial |
-| **Un solo `YoutubePlayerHost`** | Mini = chrome; IFrame legal en host root |
-| **Expo SDK 58** | Plantilla estable actual |
-| **NativeWind 4.2.7 + Tailwind 3.4** | Estable en producción |
-| **Tipografía Outfit** | Compatible Expo Go vía `useFonts` |
-| **Acento `#e11d2e`** | Unificado con Melodix-Web (tokens conservados) |
-| **Proyecto Supabase dedicado `melodix`** | No reutilizar proyecto de finanzas |
-| **Sesión en AsyncStorage** | Patrón oficial Expo + Supabase |
-| **Modo invitado** | Demo rápida; gate 24 h local para guest |
-| **RLS estricto en `profiles`** | Solo propios; insert vía trigger |
-| **RPC `mark_ad_watched()`** | Timestamp solo con `now()` servidor |
-| **Zustand para cola** | Ligero; lógica pura en `lib/player-queue.ts` |
-| **Búsqueda solo vía EF** | Key nunca en cliente |
-| **F8 = Jest lógica pura + smoke manual** | Bajo coste |
+| **Deezer solo covers/metadata** | Portadas/charts; no audio full |
+| **Un solo host IFrame** | Mini = chrome; embed legal en host raíz |
+| **Zustand / Expo / NativeWind** | Histórico RN; en Flutter → Riverpod/Bloc + ThemeData |
 
 ## Errores a evitar
 
 - No citar Meulify en docs de anteproyecto
-- Wrappers no oficiales / scraping
-- API key en el bundle de Expo
-- Gate 24 h solo AsyncStorage para cuentas reales
-- Abrir varias fases a la vez o meter AdMob “de paso”
+- Wrappers no oficiales / scraping / yt-dlp
+- API key YouTube en el bundle cliente (Expo **o** Flutter)
+- Gate 24 h solo local para cuentas reales
 - Reescribir PDF/PPTX sin `docs/anteproyecto-cambios.md`
-- Codificar UI/RN/audio sin leer skills en `.agents/skills/`
-- Confirm email ON sin deep links en dev
-- UPDATE directo de `last_ad_watched_at` (usar RPC)
-- Segundo YouTube WebView oculto “para prefetch”
-- Ocultar IFrame con opacity/1px/off-screen
-- Descargar audio full de Deezer
-- Commitear secretos / `service_role` en cliente
-- Fallbacks de demo cruzados
-- `transform: undefined` en estilos Fabric
-- Portar yt-dlp / streamFallback del web
-- Meter Search/Library ricos sin que el usuario lo pida
+- Borrar el árbol RN antes de paridad Flutter en auth/gate/home/player
+- Scaffold Flutter masivo sin confirmación (F1 solo cuando diga el usuario)
+- Abrir varias fases de migración a la vez
+- Ocultar IFrame / audio-only ilegal
+- Commitear secretos / `service_role`
+- Olvidar políticas Play Store al hablar de publicación Android
 
 ## Próximos pasos
 
-1. **Search** cuando diga el usuario (UI-3).
-2. Luego Library → Profile → Player rico.
-3. Smoke humano cuando haya UI útil. Humanos: Confirm email / EAS opcionales.
+1. **Usuario:** pegar URLs reales de Drive (doc + presentación, modo lector) en `README.md`.
+2. **Usuario:** confirmar **F1 scaffold Flutter**.
+3. Tras F1: F2 Auth → F3 Ad-gate → F4 Home → F5 Player (ver `docs/migracion-flutter.md`).
+4. Actualizar PDF/PPTX con la tabla de `docs/anteproyecto-cambios.md`.
 
 ## Historial breve
 
-- **2026-11-27:** Top 50 Home → trap/reggaeton/urbano + seeds (ya no chart pop Deezer); título «Top 50 trap y reggaeton»; `tsc` OK.
-- **2026-11-27:** Home catálogo → seeds urbano ES/LATAM (Quevedo/Bad Bunny/Eladio…); sin chart genérico; `tsc` OK.
-- **2026-11-27:** **UI-2 Home DONE** — saludo, hero urbano, acceso rápido, novedades urbanas, top, artistas; resolve YT estricto; mini-player; player toggle portada/vídeo; `tsc` OK; clone web borrado.
-- **2026-11-27:** **UI-1 shell DONE** — análisis Melodix-Web; tabs pill + iconos; stubs; auth logo/rojo.
-- **2026-11-27:** **UI WIPED EMPTY** — orden usuario: borrar toda interfaz. Infra intacta bajo EMPTY.
-- **2026-11-27:** **UI-0 DONE** (histórico) — shell tabs+mini; supersedido por wipe EMPTY.
-- **2026-11-27:** Web darkMode / web OK / Rebuild R0–R6 / F0–F8 — ver commits/docs históricos; infra intacta.
+- **2026-11-28:** **Decisión Flutter** — docs migración + anteproyecto-cambios + texto sugerido + README Drive placeholders + MEMORY; RN intacto.
+- **2026-11-28:** Acceso rápido → tiles horizontales tipo Spotify con covers; Novedades por release + catálogo urbano fresco (prototipo RN).
+- **2026-11-27:** **UI-2 Home DONE** (RN) — urbano, resolve YT, mini-player.
+- **2026-11-27:** UI-1 shell / wipe EMPTY / F0–F8 infra — histórico RN; infra Supabase reutilizable en Flutter.

@@ -1,22 +1,24 @@
 # AGENTS.md — Melodix
 
-Contrato corto para humanos y agentes. Detalle de arquitectura: `docs/constitution.md` y `docs/plan-fases.md`.
+Contrato corto para humanos y agentes. Detalle: `docs/constitution.md`, `docs/migracion-flutter.md`, `docs/plan-fases.md`.
 
 ## Rol
 
 Tú diriges; la IA ejecuta. Una fase a la vez. Sin vibe coding ni features fuera de plan.
 
-**Estado plan:** F0–F8 **DONE** (infra MVP). **UI:** **UI-2 Home DONE** — Inicio funcional + urbano default + mini-player; siguiente = Search cuando diga el usuario (`docs/ui-reset.md`, `docs/melodix-web-analisis.md`). Pendientes humanos: smoke, EAS. Ver `MEMORY.md`.
+**Estado:** migración a **Flutter** (Android-first; iOS después). **F0 docs DONE** — ver `docs/migracion-flutter.md` y `MEMORY.md`. Código **Expo/RN = referencia** (no borrar). **Próximo = F1 scaffold Flutter** solo cuando lo confirme el usuario. No scaffold masivo ni features RN nuevas salvo bugs críticos.
 
-## Stack MVP
+## Stack producto (destino)
 
-- Expo SDK 58 + TypeScript + Expo Router + NativeWind 4.2.7
-- Supabase: Auth, Postgres, RLS, Edge Functions
-- YouTube Data API v3 (búsqueda, solo servidor)
-- YouTube IFrame Player oficial (`react-native-youtube-iframe` + webview) + cola/prefetch (Zustand)
-- Anuncio: vídeo simulado + gate 24 h
-- Favoritos + playlists en v1 (`favorites` / `playlists` / `playlist_tracks`, RLS por owner)
-- Logo: `assets/branding/melodix-logo.png`
+- **Flutter 3.x** (cliente) · Riverpod/Bloc · go_router · `supabase_flutter` · IFrame YouTube oficial
+- Supabase: Auth, Postgres, RLS, Edge Functions (compartido; sin cambio de backend)
+- YouTube Data API v3 (búsqueda, solo servidor) + Deezer covers/charts (sin audio full)
+- Anuncio simulado + gate 24 h · Favoritos/playlists · Logo `assets/branding/melodix-logo.png`
+
+## Stack referencia (RN en este repo)
+
+- Expo SDK 58 + TypeScript + Expo Router + NativeWind 4.2.7 + Zustand
+- Misma infra Supabase / EF / políticas IFrame; útil como mapa de port hasta F5–F7 Flutter
 
 ## Idiomas
 

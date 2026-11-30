@@ -3,7 +3,7 @@
 Documento **operativo**: no sustituye el PDF/PPTX originales. Sirve para actualizar memoria, diapositivas y defensa oral cuando cambie la solución técnica.
 
 **Fecha de esta revisión:** 2026-11-28  
-**Estado:** decisiones de arquitectura cerradas para MVP (v1); **migración de cliente a Flutter** en curso (docs primero).
+**Estado:** decisiones de arquitectura cerradas para MVP (v1); cliente **Flutter-only** (reset limpio; RN eliminado).
 
 ---
 
@@ -12,7 +12,7 @@ Documento **operativo**: no sustituye el PDF/PPTX originales. Sirve para actuali
 | De (anteproyecto original) | A (solución actual) |
 |----------------------------|---------------------|
 | Backend Firebase **o** Supabase (pendiente) | **Supabase** fijo (Auth, Postgres, RLS, Edge Functions) |
-| Stack móvil Expo / React Native | **Flutter 3.x** (cliente); el prototipo Expo/RN permanece en el repo como **referencia** hasta completar el port |
+| Stack móvil Expo / React Native | **Flutter 3.x** (cliente único); prototipo Expo/RN **eliminado** del repo (2026-11-28) tras portar la API de música |
 | Plataformas genéricas / iOS+Android a la vez | **Android primero** (demo, APK / Play Store de prueba); **iOS después** |
 | Audio: Expo AV con ficheros propios **y/o** mención genérica de YouTube iframe; metadatos Deezer | **YouTube Data API v3** (búsqueda) + **IFrame Player oficial** (reproducción) + cola/prefetch |
 | UX genérica de streaming freemium | **UX propia**: play/next rápido con cola local + prefetch; Home **urbano** (Deezer covers/charts + resolve YT) |
@@ -35,7 +35,7 @@ Análisis de migración: [`migracion-flutter.md`](migracion-flutter.md). Texto l
 |--------------------------|----------------------|--------------------|
 | Objetivo / producto | App de streaming musical freemium (prototipo) | Sin cambio de visión: freemium de escucha; se concreta el **cómo** técnico |
 | Experiencia de usuario | UX genérica de streaming | **Decisión propia:** reproducción inmediata, cambio de pista con poca fricción, Home urbano y sensación de catálogo amplio (cola/prefetch + Data API + Deezer covers) |
-| Arquitectura de audio | Expo AV + pistas propias; Deezer para metadatos; YouTube iframe ambiguo | **Búsqueda:** YouTube Data API v3. **Repro:** IFrame Player API (paquete Flutter de embed oficial). **Cola local** + prefetch del siguiente `videoId` |
+| Arquitectura de audio | Expo AV + pistas propias; Deezer para metadatos; YouTube iframe ambiguo | **Path A (catálogo):** YouTube Data API v3 + **IFrame oficial** + cola/prefetch. **Path B (opcional):** `just_audio` solo para archivos locales / streams autorizados — **nunca** rip de YouTube. Docs reingeniería 2026-11-30: `AUDIT` / `ARCHITECTURE` / `FEATURE_PARITY` |
 | Fuentes de contenido | Ficheros propios / Deezer / YouTube mezclado | Reproducción: **vídeos de YouTube embebidos**. **Deezer:** portadas, charts y metadatos del Home urbano (**no** audio full) |
 | Backend | Firebase vs Supabase pendiente | **Supabase**: Auth email/password, perfiles, playlists, favoritos, `last_ad_watched_at`, Edge Function proxy de búsqueda |
 | Monetización / freemium | AdMob, anuncios reales, monedas/skip | **Vídeo de anuncio simulado** (local/hosted). Tras verlo → 24 h de acceso. AdMob / monedas / IAP = post-MVP |
@@ -76,7 +76,7 @@ Usar en memoria y/o una diapositiva de “arquitectura / experiencia”:
 - [ ] Freemium: vídeo anuncio **simulado** + ventana de 24 h.
 - [ ] Persistencia usuario: playlists + favoritos en Supabase.
 - [ ] Branding: identidad Melodix (logo, dark + acento `#e11d2e`).
-- [ ] Nota honesta: prototipo Expo/RN en el repo como referencia histórica del diseño hasta el port.
+- [ ] Nota honesta: hubo prototipo Expo/RN; el cliente de defensa es **solo Flutter** (RN eliminado del repo).
 
 > Infra y lógica de producto ya validadas en el prototipo RN (F0–F8 + Home). Cliente objetivo = Flutter. Checklist oral: `docs/qa-checklist.md` y §6 de este fichero.
 
@@ -101,27 +101,29 @@ Usar en memoria y/o una diapositiva de “arquitectura / experiencia”:
 
 Marcar al editar PDF/PPTX o al preparar la defensa:
 
-- [ ] Resumen / abstract (tecnologías: **Flutter**, no Expo como stack final)
-- [ ] Objetivos específicos (alcance MVP + **Android primero**)
-- [ ] Estado del arte / referencias (contexto de mercado genérico OK; centrar stack en Flutter + YouTube oficial + Supabase + Deezer covers)
-- [ ] Arquitectura / diagrama de componentes (caja “App Flutter”)
-- [ ] Stack tecnológico (tabla o bullets; quitar Expo/RN como destino)
-- [ ] Modelo de datos (users/profiles, playlists, likes, `last_ad_watched_at`)
-- [ ] Flujo freemium / anuncios
-- [ ] Reproducción y búsqueda (Data API + IFrame) + Home urbano / Deezer
-- [ ] Seguridad (RLS, claves, sin key en cliente)
-- [ ] Planificación / fases (alineado con `docs/migracion-flutter.md`)
-- [ ] Riesgos y limitaciones (incl. Play Store)
-- [ ] Conclusiones y trabajo futuro (AdMob, **iOS**, player rico…)
-- [ ] Bibliografía / enlaces (Flutter, YouTube Data API, IFrame API, Supabase, Deezer API)
+Verificado en Drive 2026-11-28 (`Documentación Melodix.docx` + `Presentación Melodix.pptx`; binarios idénticos a `docs/anteproyecto/`).
+
+- [x] Resumen / abstract (tecnologías: **Flutter**, no Expo como stack final)
+- [x] Objetivos específicos (alcance MVP + **Android primero**)
+- [x] Estado del arte / referencias (contexto de mercado genérico OK; centrar stack en Flutter + YouTube oficial + Supabase + Deezer covers)
+- [x] Arquitectura / diagrama de componentes (caja “App Flutter”)
+- [x] Stack tecnológico (tabla o bullets; quitar Expo/RN como destino)
+- [x] Modelo de datos (users/profiles, playlists, likes, `last_ad_watched_at`)
+- [x] Flujo freemium / anuncios
+- [x] Reproducción y búsqueda (Data API + IFrame) + Home urbano / Deezer
+- [x] Seguridad (RLS, claves, sin key en cliente)
+- [x] Planificación / fases (alineado con `docs/migracion-flutter.md`)
+- [x] Riesgos y limitaciones (incl. Play Store)
+- [x] Conclusiones y trabajo futuro (AdMob, **iOS**, player rico…)
+- [x] Bibliografía / enlaces (Flutter, YouTube Data API, IFrame API, Supabase, Deezer API)
 
 **Diapositivas concretas a tocar sí o sí**
 
-- [ ] Portada / stack (logo Flutter + Supabase + YouTube)
-- [ ] Diagrama “cómo funciona”
-- [ ] Tabla comparativa o “tecnologías utilizadas”
-- [ ] Cronograma / fases (migración Flutter)
-- [ ] Demo / capturas (cuando existan del cliente Flutter; hasta entonces aclarar prototipo RN de referencia)
+- [x] Portada / stack (logo Flutter + Supabase + YouTube)
+- [x] Diagrama “cómo funciona”
+- [x] Tabla comparativa o “tecnologías utilizadas”
+- [x] Cronograma / fases (migración Flutter)
+- [x] Demo / capturas (cuando existan del cliente Flutter; hasta entonces aclarar prototipo RN de referencia)
 
 ---
 

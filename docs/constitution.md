@@ -16,12 +16,13 @@ UX propia: reproducción fluida (play/next con cola/prefetch) y catálogo amplio
 
 | Capa | Tecnología |
 |------|------------|
-| App | Expo, React Native, TypeScript, Expo Router, NativeWind |
+| App | **Flutter 3.x**, Dart, Riverpod, go_router |
 | Backend | Supabase (Auth, Postgres, RLS, Edge Functions) |
-| Búsqueda | YouTube Data API v3 (solo vía servidor) |
-| Repro | YouTube IFrame Player oficial (`react-native-youtube-iframe` o equivalente) |
-| Cola | Estado cliente (p. ej. Zustand) + prefetch del siguiente `videoId` |
-| Branding | Logo en `assets/branding/melodix-logo.png`; UI dark + acento rojo |
+| Búsqueda | YouTube Data API v3 (solo vía servidor / EF `youtube-search`) |
+| Repro | YouTube IFrame Player oficial (WebView / paquete embed) |
+| Covers / charts | Deezer HTTP público (sin audio full) |
+| Cola | Estado cliente (Riverpod) + prefetch del siguiente `videoId` |
+| Branding | Logo en `assets/branding/melodix-logo.png`; UI dark + acento `#e11d2e` |
 
 ---
 
@@ -41,7 +42,8 @@ UX propia: reproducción fluida (play/next con cola/prefetch) y catálogo amplio
 - IFrame / WebView oficial de YouTube para reproducir por `videoId`.
 - Cola, prefetch y mini-player propios encima del embed.
 - Supabase Auth, playlists, favoritos, gate 24 h con vídeo simulado.
-- Skills RN en `.agents/skills/` al implementar.
+- Deezer para portadas/charts/metadata.
+- Skills Flutter en `.agents/skills/`.
 
 ### ⚠ Con cuidado
 
@@ -55,29 +57,15 @@ UX propia: reproducción fluida (play/next con cola/prefetch) y catálogo amplio
 - Scraping, innertube, yt-dlp, extractores o wrappers ocultos sobre YouTube / YouTube Music.
 - Eludir DRM, ToS o políticas de embed (p. ej. player invisible “solo audio”).
 - Poner la API key de YouTube en el cliente.
-- AdMob / pagos reales en MVP (documentar como futuro si hace falta).
+- AdMob / pagos reales en MVP.
 - Scaffold o features fuera de la fase activa sin acuerdo.
 - Reescribir el PDF/PPTX binario del anteproyecto; los cambios van en `docs/anteproyecto-cambios.md`.
+- Commitear `service_role`, secretos o `.env` con claves reales.
 
 ---
 
-## 5. Calidad y método (SDD)
+## 5. Proceso
 
-1. **Spec antes de feature grande** (`docs/specs/…`): requisitos EARS verificables.
-2. **Una fase a la vez** (`docs/plan-fases.md`); Definition of Done antes de pasar.
-3. **MEMORY.md** se actualiza al cerrar cada fase o decisión.
-4. **AGENTS.md** = contrato operativo del repo; mantenerlo corto.
-5. Separar lógica pura (cola, gate, mapeo de resultados) de UI.
-6. No “vibe coding”: el usuario dirige arquitectura y límites.
-7. Preferir lo simple y defendible en anteproyecto académico.
-
----
-
-## 6. Verificación mínima
-
-Antes de dar una fase por cerrada:
-
-- Cumple los criterios de hecho de esa fase.
-- No introduce nada 🚫.
-- Docs alineados (MEMORY + spec si aplica).
-- Sin secretos en el árbol de git.
+- Una fase a la vez (`docs/plan-fases.md`).
+- Actualizar `MEMORY.md` al cerrar fase o decisión.
+- DoD de la fase antes de pasar a la siguiente.

@@ -27,7 +27,7 @@ Melodix **no** busca paridad de “abrir cualquier web con scrapers”. La inspi
 | Feature Meulify / 2.0 | Melodix hoy | Target Melodix | Notas |
 |-----------------------|-------------|----------------|-------|
 | Reproductor nativo fluido | Stub mini-player | IFrame + cola (F5) | Path A oficial |
-| Playlists ilimitadas | Schema Supabase; UI stub | F7 | KEEP backend |
+| Playlists ilimitadas | Schema Supabase; UI F7 | DONE | KEEP backend |
 | Letras sincronizadas | No | OUT / opcional post-MVP | Sin scraping ilegal |
 | Karaoke / control voz | No | OUT MVP | — |
 | IA DJ (MAI) | No | OUT MVP | — |
@@ -47,7 +47,7 @@ Melodix **no** busca paridad de “abrir cualquier web con scrapers”. La inspi
 | iOS | — | Gap sin Xcode en Win | Documentado |
 | Auth social / guest | Google + guest (+ Apple iOS) | DONE | KEEP |
 | Home / discovery rails | DONE (Deezer) | KEEP + pulir | — |
-| Búsqueda | EF lista; UI stub | F6 | — |
+| Búsqueda | EF + UI F6 DONE | F6 | — |
 | Freemium ad gate | RPC sí; UI no | F8 final | DEFERRED |
 | GOATs / moneda | — | N/A | No en Melodix |
 | Browser multi-web | — | OUT | Constitución |

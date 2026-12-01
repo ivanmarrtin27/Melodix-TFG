@@ -1,10 +1,13 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/melodix_colors.dart';
-import 'mini_player_stub.dart';
+import '../player/mini_player.dart';
+import '../player/youtube_iframe_bridge.dart';
+import 'now_playing_stub.dart';
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
@@ -33,8 +36,11 @@ class MainShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    // Keep bridge provider alive for the whole shell session.
+    ref.watch(youtubeIframeBridgeProvider);
+    ref.watch(nowPlayingStubProvider);
 
     return Scaffold(
       backgroundColor: MelodixColors.background,
@@ -45,7 +51,7 @@ class MainShell extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: MiniPlayerStub(),
+            child: MiniPlayer(),
           ),
         ],
       ),

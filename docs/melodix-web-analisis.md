@@ -1,8 +1,9 @@
-# Análisis Melodix-Web (referencia para RN)
+# Análisis Melodix-Web (referencia UX)
 
 **Repo:** https://github.com/ivanmarrtin27/Melodix-Web  
 **Fecha análisis:** 2026-11-27  
-**Propósito:** guía de port a Melodix RN (Expo). No es spec ejecutable.
+**Propósito:** referencia de UX/flujos para el cliente **Flutter**. No es spec ejecutable.  
+**Nota:** el prototipo Expo/RN fue eliminado (reset 2026-11-28). **Prohibido** portar yt-dlp / stream fallback del web.
 
 ---
 

@@ -27,5 +27,8 @@ final homeCatalogServiceProvider = Provider<HomeCatalogService>((ref) {
 
 /// Dev/smoke provider — loads urban catalog from Deezer (no YouTube key).
 final homeCatalogProvider = FutureProvider.autoDispose<HomeCatalog>((ref) {
-  return ref.watch(homeCatalogServiceProvider).fetchHomeCatalog();
+  return ref
+      .watch(homeCatalogServiceProvider)
+      .fetchHomeCatalog()
+      .timeout(const Duration(seconds: 45));
 });

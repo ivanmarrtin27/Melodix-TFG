@@ -54,10 +54,18 @@ melodix_flutter/lib/
     ├── library/
     ├── profile/
     ├── shell/
-    └── player/         # F5 (IFrame) — aún no
+    └── player/         # F5 IFrame: queue, bridge youtube_player, mini/full UI
 ```
 
-No se crean cientos de carpetas vacías: solo lo necesario para FASE 1–2.
+### Paquete IFrame (decisión F5)
+
+| Opción | Veredicto |
+|--------|-----------|
+| `youtube_player_iframe` | Deprecado (pub.dev 6.0.4); sucesor oficial del mismo autor |
+| **`youtube_player` ^4.0.3** | **Elegido** — IFrame Player API oficial, Dart 3.14+/Flutter 3.50+, sin scraping; `appId` para identidad de cliente |
+| WebView manual / inappwebview | Más boilerplate; mismo ToS, menos API tipada |
+
+Sesión: un solo `YoutubePlayerController` en `youtubeIframeBridgeProvider` (shell); mini XOR full montan el widget para no duplicar IFrames.
 
 ---
 
@@ -81,8 +89,8 @@ Tabs actuales (decisión **KEEP Buscar**):
 | Index | Ruta | Pantalla |
 |-------|------|----------|
 | 0 | `/home` | Home F4 |
-| 1 | `/search` | Search stub → F6 |
-| 2 | `/library` | Library stub → F7 |
+| 1 | `/search` | Search F6 (EF + historial) |
+| 2 | `/library` | Library F7 (favoritos + playlists) |
 | 3 | `/profile` | Perfil + logout |
 
 Auth: `/auth` fuera del shell. Redirects según `AuthStatus`.
@@ -136,7 +144,7 @@ Idle → Loading → Buffering → Ready → Playing ⇄ Paused → Completed
 
 ### Bridge UI
 
-`nowPlayingStubProvider` se mantiene como fachada compatible: Home sigue llamando `select(...)`; internamente también actualiza `PlaybackController` (Idle→Ready selección sin audio real aún).
+`nowPlayingStubProvider` sigue como fachada de chrome; Home llama `PlayerQueueController.playCatalogItems` → resolve → IFrame. `PlaybackController` recibe estados reales vía `reportExternalState` / `progress`.
 
 ---
 

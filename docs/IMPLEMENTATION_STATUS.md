@@ -42,11 +42,56 @@
 | `just_audio` dep | DONE | Solo path B documentado |
 | `audio_session` dep | DONE | Config futura local |
 | `audio_service` dep | DONE | Placeholder; sin handler full aún |
-| `PlaybackState` machine | DONE | Idle…Error |
-| `PlaybackController` | DONE | select/play/pause/stop skeleton |
+| `PlaybackState` machine | DONE | Idle…Error + progress |
+| `PlaybackController` | DONE | select/play/pause/stop + reportExternal |
 | Bridge mini-player | DONE | Compatible con Home |
-| IFrame session | NOT STARTED | F5 |
+| IFrame session | DONE (F5) | `youtube_player` bridge |
 | Local just_audio play | STUB | No escáner de archivos aún |
+
+---
+
+## F5 — Player IFrame
+
+| Ítem | Estado | Notas |
+|------|--------|-------|
+| Paquete | DONE | **`youtube_player` ^4.0.3** (no `youtube_player_iframe` deprecado) |
+| `player_queue.dart` + tests | DONE | next/prev/prefetch puros |
+| `player_queue_controller` | DONE | resolve → cola → load IFrame |
+| `youtube_iframe_bridge` | DONE | Un `YoutubePlayerController` en shell |
+| Mini-player real | DONE | Embed ≥200×200; play/pause/next/prev |
+| Full player sheet | DONE | Portada/vídeo, progress, controles |
+| Home → resolve → videoId | DONE | Rails pasan siblings para prefetch |
+| Navegación tabs sin matar sesión | DONE | Bridge en `MainShell` |
+| Ad-gate | DEFERRED | F8 al final |
+
+---
+
+## F6 — Search UX
+
+| Ítem | Estado | Notas |
+|------|--------|-------|
+| `SearchScreen` + providers | DONE | Debounce 450 ms, generation cancel |
+| EF `youtube-search` | DONE | Solo vía `YoutubeSearchService` |
+| Tap → `playTracks` / cola F5 | DONE | Resultados ya traen `videoId` |
+| Historial SharedPreferences | DONE | Add / remove / clear |
+| Lista performant | DONE | `ListView.builder` + `CoverArt` cache |
+| Deezer covers | DONE | Enrich opcional si falta thumb |
+| Ad-gate | DEFERRED | F8 al final |
+
+---
+
+## F7 — Library
+
+| Ítem | Estado | Notas |
+|------|--------|-------|
+| Schema Supabase + RLS | KEEP | `favorites` / `playlists` / `playlist_tracks` |
+| `SupabaseLibraryRepository` | DONE | anon+JWT only |
+| `LocalLibraryStore` (guest) | DONE | SharedPreferences merge-ready |
+| `LibraryController` Riverpod | DONE | Cloud vs local según auth |
+| UI Biblioteca / Me gusta / detalle | DONE | ES + brand |
+| Like + add-to-playlist | DONE | Buscar + full player |
+| Tap → `playTracks` | DONE | Cola F5 |
+| Ad-gate | DEFERRED | F8 al final |
 
 ---
 
@@ -55,34 +100,34 @@
 | Feature | Estado |
 |---------|--------|
 | Auth Google / guest / Apple iOS | KEEP / OK |
-| Home F4 Deezer | KEEP / OK |
-| Tabs Buscar/Biblioteca/Perfil stubs | KEEP |
+| Home F4 Deezer | KEEP / OK (+ F5 play) |
+| Tab Buscar | KEEP / OK (F6 real) |
+| Tab Biblioteca | KEEP / OK (F7 real) |
+| Perfil stub | KEEP |
 | EF youtube-search | KEEP |
 | Ad-gate UI | DEFERRED F8 |
 
 ---
 
-## Validación (2026-11-30)
+## Validación (2026-11-30 F7)
 
 | Check | Estado |
 |-------|--------|
-| `flutter pub get` | DONE (just_audio 0.10.6, audio_session 0.2.4, audio_service 0.18.19) |
-| `flutter analyze` | DONE — No issues found |
-| `flutter test` | DONE — 14 tests passed (incl. playback_controller) |
-| Debug APK | No este turno (tiempo) |
+| `flutter analyze` | DONE — limpio |
+| `flutter test` | DONE — 35 tests passed |
+| Smoke Biblioteca / like emulador | Manual (humano) |
 
 ---
 
 ## Próxima sesión (honesta)
 
-1. F5: IFrame YouTube oficial + resolver track → videoId.
-2. Cola / prefetch.
-3. Mini-player play/pause real (backend iframe).
-4. Luego F6 Search UI.
+1. **F8 Ad-gate** (al final) — anuncio simulado + RPC.
+2. Smoke: Biblioteca; Buscar → like; Home → IFrame.
+3. Luego F9 QA / defensa.
 
 ## Bloqueadores
 
 - Cuota / billing YouTube Data API (humano).
-- Smoke Google Sign-In en emulador (manual).
+- Smoke Google Sign-In + F5 en emulador (manual).
 - iOS build sin macOS.
 - Working tree grande pre-existente (RN deletes + Flutter untracked) — commits por capas.

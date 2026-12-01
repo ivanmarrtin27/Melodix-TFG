@@ -8,8 +8,8 @@ import 'playback_state.dart';
 
 /// Central playback state machine.
 ///
-/// This turn: selection + optimistic play/pause transitions.
-/// F5 will attach an IFrame session; Path B uses [LocalAudioEngine] for files.
+/// Path A (IFrame): UI / [YoutubeIframeBridge] drive real audio and call
+/// [reportExternalState] / [reportProgress]. Path B uses [LocalAudioEngine].
 class PlaybackController extends Notifier<PlaybackSession> {
   LocalAudioEngine? _local;
 
@@ -22,18 +22,19 @@ class PlaybackController extends Notifier<PlaybackSession> {
     return PlaybackSession.idle;
   }
 
-  /// Select media for chrome (mini-player). Does not start IFrame yet (F5).
+  /// Select media for chrome (mini-player). Prefer attaching a videoId before play.
   void select(MediaItem item, {PlaybackBackend? backend}) {
     var resolvedBackend = backend ?? item.preferredBackend;
     if (resolvedBackend == PlaybackBackend.none &&
         item.youtubeVideoId != null) {
       resolvedBackend = PlaybackBackend.youtubeIframe;
     }
-    // Until IFrame lands, youtube path stays "ready" (selected, not playing).
     final nextState = resolvedBackend == PlaybackBackend.localAudio &&
             item.localUri != null
         ? PlaybackState.loading
-        : PlaybackState.ready;
+        : (item.youtubeVideoId == null || item.youtubeVideoId!.isEmpty)
+            ? PlaybackState.loading
+            : PlaybackState.ready;
 
     state = PlaybackSession(
       state: nextState,
@@ -62,7 +63,7 @@ class PlaybackController extends Notifier<PlaybackSession> {
     }
   }
 
-  /// Optimistic play. IFrame wiring = F5; local uses just_audio when loaded.
+  /// Optimistic play for IFrame path; local uses just_audio when loaded.
   Future<void> play() async {
     if (!state.hasMedia) return;
 
@@ -82,11 +83,10 @@ class PlaybackController extends Notifier<PlaybackSession> {
       return;
     }
 
-    // Path A (IFrame): mark playing intentionally optimistic until F5 host exists.
-    // UI can show "listo" / snackbar; real embed attaches later.
     if (state.state == PlaybackState.ready ||
         state.state == PlaybackState.paused ||
-        state.state == PlaybackState.completed) {
+        state.state == PlaybackState.completed ||
+        state.state == PlaybackState.loading) {
       state = state.copyWith(state: PlaybackState.playing);
     }
   }
@@ -103,7 +103,8 @@ class PlaybackController extends Notifier<PlaybackSession> {
   }
 
   Future<void> togglePlayPause() async {
-    if (state.state == PlaybackState.playing) {
+    if (state.state == PlaybackState.playing ||
+        state.state == PlaybackState.buffering) {
       await pause();
     } else {
       await play();
@@ -115,14 +116,19 @@ class PlaybackController extends Notifier<PlaybackSession> {
       await _local?.stop();
     }
     if (!ref.mounted) return;
-    state = state.copyWith(state: PlaybackState.idle, clearMedia: true);
+    state = state.copyWith(
+      state: PlaybackState.idle,
+      clearMedia: true,
+      position: Duration.zero,
+      duration: Duration.zero,
+    );
   }
 
   void clear() {
     state = PlaybackSession.idle;
   }
 
-  /// Called by future IFrame host when buffer / play / end events arrive.
+  /// Called by IFrame host when buffer / play / end events arrive.
   void reportExternalState(PlaybackState next, {String? errorMessage}) {
     state = state.copyWith(
       state: next,
@@ -130,6 +136,15 @@ class PlaybackController extends Notifier<PlaybackSession> {
       clearError: errorMessage == null,
       backend: PlaybackBackend.youtubeIframe,
     );
+  }
+
+  /// Progress from IFrame `videoStateStream` (seconds → Duration).
+  void reportProgress({
+    required Duration position,
+    required Duration duration,
+  }) {
+    if (!state.hasMedia) return;
+    state = state.copyWith(position: position, duration: duration);
   }
 }
 

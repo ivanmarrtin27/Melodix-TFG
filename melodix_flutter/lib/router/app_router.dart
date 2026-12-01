@@ -6,9 +6,11 @@ import '../features/auth/auth_controller.dart';
 import '../features/auth/auth_screen.dart';
 import '../features/auth/auth_status.dart';
 import '../features/home/home_screen.dart';
-import '../features/library/library_stub_screen.dart';
+import '../features/library/favorites_screen.dart';
+import '../features/library/library_screen.dart';
+import '../features/library/playlist_detail_screen.dart';
 import '../features/profile/profile_stub_screen.dart';
-import '../features/search/search_stub_screen.dart';
+import '../features/search/search_screen.dart';
 import '../features/shell/main_shell.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -111,7 +113,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/search',
-                builder: (context, state) => const SearchStubScreen(),
+                builder: (context, state) => const SearchScreen(),
               ),
             ],
           ),
@@ -119,7 +121,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/library',
-                builder: (context, state) => const LibraryStubScreen(),
+                builder: (context, state) => const LibraryScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'favorites',
+                    builder: (context, state) => const FavoritesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'playlist/:playlistId',
+                    builder: (context, state) {
+                      final id = state.pathParameters['playlistId'] ?? '';
+                      return PlaylistDetailScreen(playlistId: id);
+                    },
+                  ),
+                ],
               ),
             ],
           ),

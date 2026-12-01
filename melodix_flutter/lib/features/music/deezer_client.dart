@@ -1,12 +1,14 @@
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
 import 'cancel_token.dart';
+import 'deezer_fetch.dart';
 import 'models/deezer_models.dart';
 
 /// Deezer public API helpers — covers / metadata / optional 30s preview only.
 /// No full-track audio download. No API key required for basic search.
+///
+/// On web, requests go through JSONP ([deezer_fetch_web]) because Deezer
+/// blocks CORS XHR/fetch from browsers.
 class DeezerClient {
   DeezerClient({http.Client? httpClient})
       : _client = httpClient ?? http.Client();
@@ -25,13 +27,14 @@ class DeezerClient {
     CancelToken? cancelToken,
   }) async {
     cancelToken?.throwIfCancelled();
-    final res = await _client.get(Uri.parse('$_api$path'));
-    cancelToken?.throwIfCancelled();
-    if (res.statusCode < 200 || res.statusCode >= 300) return null;
-    final decoded = jsonDecode(res.body);
-    if (decoded is Map<String, dynamic>) return decoded;
-    if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    return null;
+    try {
+      final json = await deezerGetJson('$_api$path');
+      cancelToken?.throwIfCancelled();
+      return json;
+    } catch (_) {
+      cancelToken?.throwIfCancelled();
+      return null;
+    }
   }
 
   static String? _pickCover(Map<String, dynamic>? album) {
@@ -77,6 +80,7 @@ class DeezerClient {
       return null;
     }
     final releaseDate = (item['release_date'] as String?)?.trim();
+    final recordType = (item['record_type'] as String?)?.trim().toLowerCase();
     return DeezerAlbumHit(
       id: '$id',
       title: title,
@@ -85,6 +89,7 @@ class DeezerClient {
       releaseDate: (releaseDate == null || releaseDate.isEmpty)
           ? null
           : releaseDate,
+      recordType: (recordType == null || recordType.isEmpty) ? null : recordType,
     );
   }
 
@@ -288,13 +293,32 @@ class DeezerClient {
     return _mapChartTracks(_dataList(json), includeRank: true);
   }
 
+  /// Global chart albums (`/chart/0/albums`).
+  Future<List<DeezerAlbumHit>> fetchChartAlbums({
+    int limit = 20,
+    CancelToken? cancelToken,
+  }) async {
+    final capped = limit.clamp(1, 50);
+    final json = await _getJson(
+      '/chart/0/albums?limit=$capped',
+      cancelToken: cancelToken,
+    );
+    final out = <DeezerAlbumHit>[];
+    for (final raw in _dataList(json)) {
+      if (raw is! Map) continue;
+      final mapped = _mapAlbumJson(Map<String, dynamic>.from(raw));
+      if (mapped != null) out.add(mapped);
+    }
+    return out;
+  }
+
   /// Genre chart albums.
   Future<List<DeezerAlbumHit>> fetchGenreChartAlbums(
     int genreId, {
     int limit = 12,
     CancelToken? cancelToken,
   }) async {
-    final capped = limit.clamp(1, 40);
+    final capped = limit.clamp(1, 50);
     final json = await _getJson(
       '/chart/$genreId/albums?limit=$capped',
       cancelToken: cancelToken,

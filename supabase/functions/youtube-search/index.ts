@@ -1,6 +1,6 @@
 /**
  * Melodix — YouTube Data API v3 search proxy.
- * API key lives ONLY in Edge Function secrets (YOUTUBE_API_KEY). Never in the Expo client.
+ * API key lives ONLY in Edge Function secrets (YOUTUBE_API_KEY). Never in the Flutter client.
  *
  * Auth: verify_jwt=false at gateway; function validates project anon apikey.
  * Accepts logged-in users (JWT) and guests (anon key only).
@@ -71,6 +71,28 @@ function clientIp(req: Request): string {
   );
 }
 
+/** Accept legacy JWT anon keys after Supabase moved ANON_KEY → publishable. */
+function isLegacyProjectAnonJwt(token: string, projectRef: string): boolean {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2 || !token.startsWith("eyJ")) return false;
+    const json = atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"));
+    const payload = JSON.parse(json) as { role?: string; ref?: string };
+    return payload.role === "anon" && payload.ref === projectRef;
+  } catch {
+    return false;
+  }
+}
+
+function projectRefFromUrl(url: string): string {
+  try {
+    const host = new URL(url).hostname; // {ref}.supabase.co
+    return host.split(".")[0] ?? "";
+  } catch {
+    return "";
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -102,26 +124,34 @@ Deno.serve(async (req: Request) => {
       ? authHeader.slice(7).trim()
       : "";
 
-    // Clients must present the project anon/publishable key (never service_role).
-    const presentedAnon =
-      apikeyHeader === supabaseAnonKey
-        ? apikeyHeader
-        : bearer === supabaseAnonKey
-        ? bearer
-        : "";
-    if (!presentedAnon) {
+    // Accept publishable / injected anon key, plus legacy JWT anon for this project.
+    const publishableKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY")?.trim() ??
+      "";
+    const acceptedProjectKeys = new Set(
+      [supabaseAnonKey, publishableKey].filter((k) => k.length > 0),
+    );
+    const projectRef = projectRefFromUrl(supabaseUrl);
+
+    const isProjectKey = (token: string) =>
+      acceptedProjectKeys.has(token) ||
+      (projectRef.length > 0 && isLegacyProjectAnonJwt(token, projectRef));
+
+    const presentedProjectKey =
+      (apikeyHeader && isProjectKey(apikeyHeader) ? apikeyHeader : "") ||
+      (bearer && isProjectKey(bearer) ? bearer : "");
+    if (!presentedProjectKey) {
       return jsonResponse(
         {
           error: "missing_auth",
-          message: "Se requiere la clave anon de Supabase.",
+          message: "Se requiere la clave anon/publishable de Supabase.",
         },
         401,
       );
     }
 
-    // Optional user session: Bearer user JWT (not the anon key itself).
+    // Optional user session: Bearer user JWT (not a project API key).
     let userId: string | null = null;
-    if (bearer && bearer !== supabaseAnonKey) {
+    if (bearer && !isProjectKey(bearer)) {
       const supabase = createClient(supabaseUrl, supabaseAnonKey, {
         global: { headers: { Authorization: `Bearer ${bearer}` } },
       });
@@ -203,7 +233,8 @@ Deno.serve(async (req: Request) => {
         ytJson?.error?.errors?.[0]?.reason ??
         ytJson?.error?.status ??
         "";
-      console.error("YouTube API error", ytRes.status, reason);
+      const ytMessage = ytJson?.error?.message ?? "";
+      console.error("YouTube API error", ytRes.status, reason, ytMessage);
 
       if (
         ytRes.status === 403 &&
@@ -216,6 +247,22 @@ Deno.serve(async (req: Request) => {
             error: "quota_exceeded",
             message:
               "Cuota de YouTube agotada por hoy. Prueba más tarde.",
+          },
+          503,
+        );
+      }
+
+      if (
+        reason === "keyInvalid" ||
+        reason === "badRequest" ||
+        (typeof ytMessage === "string" &&
+          /API key|api key|invalid/i.test(ytMessage))
+      ) {
+        return jsonResponse(
+          {
+            error: "misconfigured",
+            message:
+              "Búsqueda no configurada en el servidor (YOUTUBE_API_KEY inválida o API no habilitada).",
           },
           503,
         );

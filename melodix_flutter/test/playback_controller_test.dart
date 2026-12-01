@@ -6,7 +6,7 @@ import 'package:melodix/core/audio/playback_state.dart';
 import 'package:melodix/core/media/media_item.dart';
 
 void main() {
-  test('select moves Idle → Ready for catalog (IFrame path)', () {
+  test('select without videoId → Loading; with videoId → Ready', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
@@ -22,10 +22,22 @@ void main() {
       ),
     );
 
-    final session = container.read(playbackControllerProvider);
-    expect(session.state, PlaybackState.ready);
+    var session = container.read(playbackControllerProvider);
+    expect(session.state, PlaybackState.loading);
     expect(session.media?.title, 'Track');
     expect(session.backend, PlaybackBackend.youtubeIframe);
+
+    ctrl.select(
+      const MediaItem(
+        id: '1',
+        title: 'Track',
+        artist: 'Artist',
+        youtubeVideoId: 'abc',
+        preferredBackend: PlaybackBackend.youtubeIframe,
+      ),
+    );
+    session = container.read(playbackControllerProvider);
+    expect(session.state, PlaybackState.ready);
   });
 
   test('play/pause toggles optimistic IFrame session states', () async {

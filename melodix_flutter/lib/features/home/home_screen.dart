@@ -5,6 +5,10 @@ import '../../theme/melodix_colors.dart';
 import '../music/home_catalog.dart';
 import '../music/models/deezer_models.dart';
 import '../music/music_providers.dart';
+import '../music/resolve_playback.dart';
+import '../player/mini_player.dart';
+import '../player/player_queue_controller.dart';
+import '../player/youtube_iframe_bridge.dart';
 import '../shell/now_playing_stub.dart';
 import 'widgets/home_album_rail.dart';
 import 'widgets/home_artist_rail.dart';
@@ -14,35 +18,50 @@ import 'widgets/home_top_list.dart';
 import 'widgets/home_track_rail.dart';
 import 'widgets/section_fade_in.dart';
 
-/// F4 urban Home — Deezer covers/charts wired to UI. Playback chrome → F5.
+/// F4 urban Home — Deezer covers/charts; F5 tap → resolve → IFrame.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  /// Space for mini-player (64) + breathing room above the tab bar.
-  static const _bottomClearance = 80.0;
-
-  void _selectTrack(WidgetRef ref, BuildContext context, DeezerChartTrack track) {
-    ref.read(nowPlayingStubProvider.notifier).select(
-          NowPlayingStub(
-            title: track.title,
-            artist: track.artist,
-            coverUrl: track.coverUrl,
-            sourceId: track.id,
+  void _playTracks(
+    WidgetRef ref,
+    BuildContext context,
+    List<DeezerChartTrack> tracks, {
+    required int startIndex,
+  }) {
+    if (tracks.isEmpty) return;
+    final items = tracks
+        .map(
+          (t) => CatalogPlayItem(
+            title: t.title,
+            artist: t.artist,
+            coverUrl: t.coverUrl,
           ),
+        )
+        .toList(growable: false);
+
+    ref.read(playerQueueControllerProvider.notifier).playCatalogItems(
+          items,
+          startIndex: startIndex,
         );
-    _toastReady(context);
+    _toast(context, 'Resolviendo en YouTube…');
   }
 
-  void _selectAlbum(WidgetRef ref, BuildContext context, DeezerAlbumHit album) {
-    ref.read(nowPlayingStubProvider.notifier).select(
-          NowPlayingStub(
-            title: album.title,
-            artist: album.artist,
-            coverUrl: album.coverUrl,
-            sourceId: album.id,
-          ),
-        );
-    _toastReady(context);
+  void _playAlbum(
+    WidgetRef ref,
+    BuildContext context,
+    DeezerAlbumHit album,
+  ) {
+    ref.read(playerQueueControllerProvider.notifier).playCatalogItems(
+      [
+        CatalogPlayItem(
+          title: album.title,
+          artist: album.artist,
+          coverUrl: album.coverUrl,
+        ),
+      ],
+      startIndex: 0,
+    );
+    _toast(context, 'Resolviendo álbum en YouTube…');
   }
 
   void _selectArtist(
@@ -50,21 +69,20 @@ class HomeScreen extends ConsumerWidget {
     BuildContext context,
     DeezerArtistHit artist,
   ) {
-    ref.read(nowPlayingStubProvider.notifier).select(
-          NowPlayingStub(
-            title: artist.name,
-            artist: 'Artista',
-            coverUrl: artist.imageUrl,
-            sourceId: artist.id,
-          ),
-        );
-    _toastReady(context, message: 'Player completo en F5');
+    ref.read(playerQueueControllerProvider.notifier).playCatalogItems(
+      [
+        CatalogPlayItem(
+          title: artist.name,
+          artist: artist.name,
+          coverUrl: artist.imageUrl,
+        ),
+      ],
+      startIndex: 0,
+    );
+    _toast(context, 'Buscando a ${artist.name} en YouTube…');
   }
 
-  void _toastReady(
-    BuildContext context, {
-    String message = 'Listo en el mini-player · reproducción en F5',
-  }) {
+  void _toast(BuildContext context, String message) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
@@ -72,8 +90,8 @@ class HomeScreen extends ConsumerWidget {
         content: Text(message),
         behavior: SnackBarBehavior.floating,
         backgroundColor: MelodixColors.elevated,
-        duration: const Duration(milliseconds: 1600),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+        duration: const Duration(milliseconds: 1400),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 120),
       ),
     );
   }
@@ -81,6 +99,12 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncCatalog = ref.watch(homeCatalogProvider);
+    final nowPlaying = ref.watch(nowPlayingStubProvider);
+    final hasVideo = (nowPlaying?.youtubeVideoId ?? '').isNotEmpty;
+    final fullOpen = ref.watch(playerUiOpenProvider);
+    final bottomClearance = hasVideo && !fullOpen
+        ? MiniPlayer.chromeHeight + MiniPlayer.embedHeight + 24
+        : MiniPlayer.chromeHeight + 24;
 
     return Scaffold(
       key: const ValueKey('home_screen'),
@@ -101,19 +125,24 @@ class HomeScreen extends ConsumerWidget {
         child: SafeArea(
           bottom: false,
           child: asyncCatalog.when(
-            loading: () => const _HomeLoading(),
+            loading: () => _HomeLoading(bottomClearance: bottomClearance),
             error: (error, _) => _HomeError(
-              message: 'No se pudo cargar el catálogo urbano.',
+              message: error.toString().contains('TimeoutException')
+                  ? 'Tiempo de espera agotado al cargar el catálogo.'
+                  : 'No se pudo cargar el catálogo urbano.',
               onRetry: () => ref.invalidate(homeCatalogProvider),
+              bottomClearance: bottomClearance,
             ),
             data: (catalog) => _HomeBody(
               catalog: catalog,
+              bottomClearance: bottomClearance,
               onRefresh: () async {
                 ref.invalidate(homeCatalogProvider);
                 await ref.read(homeCatalogProvider.future);
               },
-              onTrackTap: (t) => _selectTrack(ref, context, t),
-              onAlbumTap: (a) => _selectAlbum(ref, context, a),
+              onTrackTap: (tracks, index) =>
+                  _playTracks(ref, context, tracks, startIndex: index),
+              onAlbumTap: (a) => _playAlbum(ref, context, a),
               onArtistTap: (a) => _selectArtist(ref, context, a),
             ),
           ),
@@ -126,6 +155,7 @@ class HomeScreen extends ConsumerWidget {
 class _HomeBody extends StatelessWidget {
   const _HomeBody({
     required this.catalog,
+    required this.bottomClearance,
     required this.onRefresh,
     required this.onTrackTap,
     required this.onAlbumTap,
@@ -133,12 +163,14 @@ class _HomeBody extends StatelessWidget {
   });
 
   final HomeCatalog catalog;
+  final double bottomClearance;
   final Future<void> Function() onRefresh;
-  final ValueChanged<DeezerChartTrack> onTrackTap;
+  final void Function(List<DeezerChartTrack> tracks, int index) onTrackTap;
   final ValueChanged<DeezerAlbumHit> onAlbumTap;
   final ValueChanged<DeezerArtistHit> onArtistTap;
 
   bool get _isEmpty =>
+      catalog.forYouReleases.isEmpty &&
       catalog.urbanTracks.isEmpty &&
       catalog.urbanAlbums.isEmpty &&
       catalog.artists.isEmpty &&
@@ -153,7 +185,7 @@ class _HomeBody extends StatelessWidget {
         onRefresh: onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: HomeScreen._bottomClearance),
+          padding: EdgeInsets.only(bottom: bottomClearance),
           children: const [
             HomeHeader(),
             SizedBox(height: 48),
@@ -191,11 +223,13 @@ class _HomeBody extends StatelessWidget {
           SliverToBoxAdapter(
             child: SectionFadeIn(
               delay: const Duration(milliseconds: 90),
-              child: HomeTrackRail(
+              child: HomeAlbumRail(
                 title: 'Para ti · urbano',
-                subtitle: 'Lo más pegado ahora',
-                tracks: catalog.urbanTracks,
-                onTrackTap: onTrackTap,
+                subtitle: 'Álbumes, singles y EPs del panorama',
+                albums: catalog.forYouReleases.isNotEmpty
+                    ? catalog.forYouReleases
+                    : catalog.urbanAlbums,
+                onAlbumTap: onAlbumTap,
               ),
             ),
           ),
@@ -204,7 +238,7 @@ class _HomeBody extends StatelessWidget {
               delay: const Duration(milliseconds: 140),
               child: HomeAlbumRail(
                 title: 'Novedades',
-                subtitle: 'Urbano, latino y lo fresco de esta semana',
+                subtitle: 'Álbumes, singles y EPs frescos (Deezer)',
                 albums: catalog.urbanAlbums,
                 onAlbumTap: onAlbumTap,
               ),
@@ -226,25 +260,37 @@ class _HomeBody extends StatelessWidget {
                 title: 'Top urbano',
                 subtitle: 'Charts y seeds ES / LATAM',
                 tracks: topSlice,
-                onTrackTap: onTrackTap,
-                maxItems: 15,
+                onTrackTap: (t) {
+                  final i = topSlice.indexOf(t);
+                  onTrackTap(topSlice, i < 0 ? 0 : i);
+                },
+                collapsedCount: 5,
+                maxItems: 50,
               ),
             ),
           ),
-          if (catalog.topTracks.isNotEmpty)
+          if (catalog.topTracks.isNotEmpty || catalog.urbanTracks.isNotEmpty)
             SliverToBoxAdapter(
               child: SectionFadeIn(
                 delay: const Duration(milliseconds: 260),
                 child: HomeTrackRail(
                   title: 'Más escuchado',
                   subtitle: 'Selección del panorama',
-                  tracks: catalog.topTracks,
-                  onTrackTap: onTrackTap,
+                  tracks: catalog.topTracks.isNotEmpty
+                      ? catalog.topTracks
+                      : catalog.urbanTracks,
+                  onTrackTap: (t) {
+                    final list = catalog.topTracks.isNotEmpty
+                        ? catalog.topTracks
+                        : catalog.urbanTracks;
+                    final i = list.indexOf(t);
+                    onTrackTap(list, i < 0 ? 0 : i);
+                  },
                 ),
               ),
             ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: HomeScreen._bottomClearance),
+          SliverToBoxAdapter(
+            child: SizedBox(height: bottomClearance),
           ),
         ],
       ),
@@ -253,12 +299,14 @@ class _HomeBody extends StatelessWidget {
 }
 
 class _HomeLoading extends StatelessWidget {
-  const _HomeLoading();
+  const _HomeLoading({required this.bottomClearance});
+
+  final double bottomClearance;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.only(bottom: HomeScreen._bottomClearance),
+      padding: EdgeInsets.only(bottom: bottomClearance),
       children: const [
         HomeHeader(),
         SizedBox(height: 16),
@@ -333,15 +381,20 @@ class _SkeletonBlock extends StatelessWidget {
 }
 
 class _HomeError extends StatelessWidget {
-  const _HomeError({required this.message, required this.onRetry});
+  const _HomeError({
+    required this.message,
+    required this.onRetry,
+    required this.bottomClearance,
+  });
 
   final String message;
   final VoidCallback onRetry;
+  final double bottomClearance;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 12, 28, HomeScreen._bottomClearance),
+      padding: EdgeInsets.fromLTRB(28, 12, 28, bottomClearance),
       children: [
         const HomeHeader(),
         const SizedBox(height: 64),

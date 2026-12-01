@@ -71,6 +71,7 @@ class DeezerAlbumHit {
     required this.artist,
     required this.coverUrl,
     this.releaseDate,
+    this.recordType,
   });
 
   final String id;
@@ -80,4 +81,21 @@ class DeezerAlbumHit {
 
   /// ISO date `YYYY-MM-DD` when Deezer provides it.
   final String? releaseDate;
+
+  /// Deezer `record_type`: album | single | ep (lowercase).
+  final String? recordType;
+
+  /// Etiqueta UI ES para álbum / single / EP.
+  String get recordTypeLabel {
+    switch ((recordType ?? '').toLowerCase()) {
+      case 'single':
+        return 'Single';
+      case 'ep':
+        return 'EP';
+      case 'album':
+        return 'Álbum';
+      default:
+        return 'Lanzamiento';
+    }
+  }
 }

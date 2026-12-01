@@ -5,45 +5,91 @@ import '../../music/models/deezer_models.dart';
 import 'cover_art.dart';
 import 'home_section_header.dart';
 
-class HomeTopList extends StatelessWidget {
+class HomeTopList extends StatefulWidget {
   const HomeTopList({
     super.key,
     required this.title,
     required this.subtitle,
     required this.tracks,
     required this.onTrackTap,
-    this.maxItems = 12,
+    this.collapsedCount = 5,
+    this.maxItems = 50,
   });
 
   final String title;
   final String subtitle;
   final List<DeezerChartTrack> tracks;
   final ValueChanged<DeezerChartTrack> onTrackTap;
+
+  /// Visible rows before the user expands.
+  final int collapsedCount;
+
+  /// Hard cap after expand.
   final int maxItems;
 
   @override
+  State<HomeTopList> createState() => _HomeTopListState();
+}
+
+class _HomeTopListState extends State<HomeTopList> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
-    if (tracks.isEmpty) return const SizedBox.shrink();
-    final visible = tracks.take(maxItems).toList();
+    if (widget.tracks.isEmpty) return const SizedBox.shrink();
+
+    final capped = widget.tracks.take(widget.maxItems).toList();
+    final collapsed = widget.collapsedCount.clamp(1, capped.length);
+    final canExpand = capped.length > collapsed;
+    final visible =
+        _expanded ? capped : capped.take(collapsed).toList(growable: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        HomeSectionHeader(title: title, subtitle: subtitle),
+        HomeSectionHeader(title: widget.title, subtitle: widget.subtitle),
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
           itemCount: visible.length,
           itemBuilder: (context, index) {
             final track = visible[index];
             return _TopRow(
               index: index + 1,
               track: track,
-              onTap: () => onTrackTap(track),
+              onTap: () => widget.onTrackTap(track),
             );
           },
         ),
+        if (canExpand)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: TextButton.icon(
+              onPressed: () => setState(() => _expanded = !_expanded),
+              icon: Icon(
+                _expanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+                color: MelodixColors.accentSoft,
+                size: 22,
+              ),
+              label: Text(
+                _expanded
+                    ? 'Mostrar menos'
+                    : 'Ver el resto (${capped.length - collapsed})',
+                style: const TextStyle(
+                  color: MelodixColors.accentSoft,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: MelodixColors.accentSoft,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+            ),
+          ),
       ],
     );
   }

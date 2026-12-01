@@ -4,22 +4,24 @@ import '../../core/audio/playback_backend.dart';
 import '../../core/audio/playback_controller.dart';
 import '../../core/media/media_item.dart';
 
-/// Lightweight selection for the mini-player chrome until F5 IFrame player.
+/// Lightweight selection for the mini-player chrome.
 ///
 /// Bridge: also updates [playbackControllerProvider] so the state machine
-/// stays the single source of truth going forward.
+/// stays the single source of truth.
 class NowPlayingStub {
   const NowPlayingStub({
     required this.title,
     required this.artist,
     this.coverUrl,
     this.sourceId,
+    this.youtubeVideoId,
   });
 
   final String title;
   final String artist;
   final String? coverUrl;
   final String? sourceId;
+  final String? youtubeVideoId;
 
   MediaItem toMediaItem() {
     return MediaItem(
@@ -28,6 +30,7 @@ class NowPlayingStub {
       artist: artist,
       artworkUrl: coverUrl,
       providerId: 'home_selection',
+      youtubeVideoId: youtubeVideoId,
       preferredBackend: PlaybackBackend.youtubeIframe,
     );
   }

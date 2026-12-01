@@ -28,7 +28,7 @@ class HomeAlbumRail extends StatelessWidget {
       children: [
         HomeSectionHeader(title: title, subtitle: subtitle),
         SizedBox(
-          height: 196,
+          height: 212,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -71,7 +71,35 @@ class _AlbumCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CoverArt(url: album.coverUrl, size: 132, borderRadius: 12),
+              Stack(
+                children: [
+                  CoverArt(url: album.coverUrl, size: 132, borderRadius: 12),
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xE01A1A1A),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: MelodixColors.border),
+                      ),
+                      child: Text(
+                        album.recordTypeLabel,
+                        style: const TextStyle(
+                          color: MelodixColors.accentSoft,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 10),
               Text(
                 album.title,
